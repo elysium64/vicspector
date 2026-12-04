@@ -1583,13 +1583,20 @@
               in the Commodore 64</a
             >
             (1996). Cycle-exact border and register timings are documented for
-            the 6569; the NTSC parts shift the idle cycles and sprite 0–2
+            the 6569; the NTSC and PAL-N parts shift the idle cycles and sprite
             fetches, which is reflected above, but treat their border cycles as
-            approximate.
+            approximate. The 65-cycle 6567R8 and 6572 (Drean) sprite fetches
+            follow VICE's x64sc and the hardware measurements in
+            <a
+              href="https://csdb.dk/forums/?roomid=11&amp;topicid=146037"
+              target="_blank"
+              rel="noopener"
+              >this CSDb thread</a
+            >, which put them one cycle earlier than Bauer's diagram.
           </p>
           <p class="fine">
             *The border-unit cycle numbers (17/18 and 56/57) are documented for
-            the 6569 &mdash; I show them for the NTSC parts too, but treat those
+            the 6569 &mdash; I show them for the NTSC and PAL-N parts too, but treat those
             as approximate. And Bauer places the vertical border flip-flop's Y
             comparison in the last cycle of the line, while &Aring;kesson's
             chart also marks a V-flag latch at 56/57; I've gone with Bauer since
@@ -1604,9 +1611,8 @@
       "use strict";
 
       /* ------------------------------------------------------------------
-   Chip models. Everything before cycle 56 is identical across parts:
-   sprites 3-7 fetch in 1-10, refresh 11-15, c 15-54, g 16-55.
-   The parts differ in how many idle cycles follow and where sprite 0 goes.
+   Chip models. Refresh 11-15, c 15-54 and g 16-55 are identical across parts;
+   sprite fetches run in pairs from s0p, so the 65-cycle parts start at 59 and end at 9.
 ------------------------------------------------------------------ */
       const MODELS = {
         6569: {
@@ -1622,9 +1628,10 @@
         "6567R8": {
           label: "6567R8 NTSC<sup>*</sup>",
           cycles: 65,
-          s0p: 60,
+          s0p: 59,
           xStart: 0x19c,
           xWrap: 0x200,
+          xHold: 62,
           visFirst: 0x1e9,
           visLast: 0x18c,
           lines: 263,
@@ -1638,6 +1645,17 @@
           visFirst: 0x1e8,
           visLast: 0x184,
           lines: 262,
+        },
+        "6572N": {
+          label: "6572 PAL-N (Drean)<sup>*</sup>",
+          cycles: 65,
+          s0p: 59,
+          xStart: 0x19c,
+          xWrap: 0x200,
+          xHold: 62,
+          visFirst: 0x1e9,
+          visLast: 0x18c,
+          lines: 312,
         },
       };
 
@@ -1673,8 +1691,7 @@
       };
 
       function spriteP(i) {
-        const m = M();
-        return i < 3 ? m.s0p + 2 * i : 1 + 2 * (i - 3);
+        return wrap(M().s0p + 2 * i);
       }
 
       /* X coordinate at the start of a cycle, shifted by -4 to read in sprite
@@ -1682,7 +1699,9 @@
    border at X=0 and only its rightmost column clears it at X=1. */
       function xAt(c) {
         const m = M();
-        return (((m.xStart + 8 * (c - 1) - 4) % m.xWrap) + m.xWrap) % m.xWrap;
+        // 65-cycle parts hold X for one extra cycle at xHold (8 px more than xWrap)
+        const held = m.xHold && c > m.xHold ? 8 : 0;
+        return (((m.xStart + 8 * (c - 1) - 4 - held) % m.xWrap) + m.xWrap) % m.xWrap;
       }
 
       function isVisible(c) {
@@ -1993,8 +2012,8 @@
         {
           id: "stableirq",
           name: "Stable raster",
-          cycles: () => [1, 11, 12, 13, 14],
-          text: "Cycle 11 is the only cycle a fully loaded line leaves alone. With all eight sprites and a bad line you get that one cycle plus three write-only cycles — enough for a double-IRQ stabiliser and very little else.",
+          cycles: () => (N() === 65 ? [1, 10, 11, 12, 13, 14] : [1, 11, 12, 13, 14]),
+          text: "Cycle 11 is the only cycle a fully loaded line leaves alone (cycles 10 and 11 on the 65-cycle 6567R8 and 6572). With all eight sprites and a bad line you get that plus three write-only cycles — enough for a double-IRQ stabiliser and very little else.",
         },
       ];
 
@@ -2941,8 +2960,10 @@
    so it agrees with the ruler: sprScreenPx(xAt(c)) === (c - 1) * COL. */
       function sprScreenPx(sx) {
         const m = M();
-        const base = mod(m.xStart - 4, m.xWrap);
-        return mod(sx - base, m.xWrap) * xPxScale;
+        const base = mod(m.xStart - 4, m.xWrap),
+          d = mod(sx - base, m.xWrap);
+        // past the held X the columns run one cycle behind the X counter
+        return (m.xHold && d >= 8 * m.xHold ? d + 8 : d) * xPxScale;
       }
 
       function sprExpButton(i) {

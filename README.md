@@ -26,7 +26,7 @@ Hover or click any cycle column to get the full picture for that cycle:
   flip-flop and the border flip-flops, on the cycles they actually change
 - **Sprite X coordinate** at the start of every cycle
 
-Selectable chip: 6569 (PAL, 63 cycles), 6567R8 and 6567R56A (NTSC, 65 and 64).
+Selectable chip: 6569 (PAL, 63 cycles), 6567R8 and 6567R56A (NTSC, 65 and 64), 6572 (PAL-N "Drean", 65 cycles, 312 lines).
 The parts share everything up to cycle 55 and differ in the idle cycles and
 where sprites 0–2 fetch.
 
@@ -76,7 +76,7 @@ Timings follow Christian Bauer's documentation, cross-checked where possible:
 
 Known rough edges: the border compares are pixel-level events shown at
 cycle granularity; the cycle-exact border and register timings are documented
-for the 6569, so treat the NTSC border cycles as approximate; and the crunch
+for the 6569, so treat the NTSC and PAL-N border cycles as approximate; and the crunch
 graph finds 15- and 16-line loops from `$35` that Åkesson doesn't list, which
 may reflect a constraint specific to MISC's encoding.
 
