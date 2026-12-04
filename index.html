@@ -1915,7 +1915,7 @@
           borderOnCycle(),
           "border",
           "Right compare — main border flip-flop sets",
-          `X reaches ${state.csel ? "344 ($158)" : "335 ($14f)"}. Switching CSEL from 1 to 0 exactly here is how the side borders come off.`,
+          `X reaches ${state.csel ? "344 ($158)" : "335 ($14f)"}. If CSEL changes between the 38-column compare (56) and the 40-column one (57), neither matches — that is how the side borders come off.`,
         );
         push(
           n,
@@ -1938,10 +1938,10 @@
           "Clear MxYE in the second phase of cycle 15 to triple a line; clear it after cycle 16 instead and you get the whole sprite repeated.",
         );
         push(
-          borderOnCycle(),
+          56,
           "trick",
           "Open the side borders here",
-          `CSEL 1 → 0 in this exact cycle and the right compare never matches. Switch back at cycle ${borderOffCycle()} to keep it shut.`,
+          "A $d016 write landing in this exact cycle sets CSEL 1 → 0 after the 38-column compare has passed and before the 40-column one, so the main border flip-flop is never set. Set CSEL back to 1 anywhere from cycle 58 until cycle 55 of the next line.",
         );
         push(
           13,
@@ -1982,8 +1982,8 @@
         {
           id: "borders",
           name: "Open the side borders",
-          cycles: () => [borderOnCycle(), borderOffCycle()],
-          text: "CSEL 1 → 0 in the right-compare cycle so the main border flip-flop is never set, then back to 1 at the left compare. The vertical flip-flop must already be clear or the main one cannot reset.",
+          cycles: () => [56],
+          text: "CSEL 1 → 0 landing exactly in cycle 56, between the 38-column (56) and 40-column (57) right compares, so the main border flip-flop is never set. Restore CSEL=1 from cycle 58 on, before cycle 56 of the next line; the left compare at 17/18 plays no part. The vertical flip-flop must be clear, or the border stays closed.",
         },
         {
           id: "crunch",
